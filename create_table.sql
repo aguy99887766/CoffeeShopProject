@@ -1,0 +1,47 @@
+CREATE TABLE Employee (
+    EmployeeID INTEGER PRIMARY KEY AUTOINCREMENT,
+    FName VARCHAR(50) NOT NULL,
+    LName VARCHAR(50) NOT NULL,
+    PhoneNumber VARCHAR(15) NOT NULL,
+    JobTitle VARCHAR(50) NOT NULL,
+    HireDate DATE NOT NULL,
+    HourlyWage DECIMAL(6, 2) NOT NULL
+
+);
+
+CREATE TABLE Product (
+	ProductID INTEGER PRIMARY KEY AUTOINCREMENT,
+	ProductName VARCHAR(100) NOT NULL,
+	SellingPrice DECIMAL(8, 2) NOT NULL,
+	InventoryQuantity INT NOT NULL
+);
+
+CREATE TABLE CustomerOrder (
+	OrderID INTEGER PRIMARY KEY AUTOINCREMENT,
+	OrderDate DATE NOT NULL,
+	OrderTime DATETIME NOT NULL,
+	TotalAmount DECIMAL(10, 2) NOT NULL,
+	EmployeeID INT NOT NULL,
+	FOREIGN KEY (EmployeeID) REFERENCES Employee(EmployeeID)
+);
+
+CREATE TABLE OrderItem (
+	OrderID INT NOT NULL,
+	ProductID INT NOT NULL,
+	Quantity INT NOT NULL,
+	UnitPrice DECIMAL(8, 2) NOT NULL,
+	PRIMARY KEY (OrderID, ProductID),
+	FOREIGN KEY (ProductID) REFERENCES Product(ProductID),
+	FOREIGN KEY (OrderID) REFERENCES CustomerOrder(OrderID)
+);
+
+
+CREATE TABLE Payment (
+	PaymentID INTEGER PRIMARY KEY AUTOINCREMENT,
+	OrderID INT NOT NULL,
+	PaymentDate DATETIME NOT NULL,
+	PaymentAmount DECIMAL(10, 2) NOT NULL,
+	PaymentMethod VARCHAR(30) NOT NULL,
+	FOREIGN KEY (OrderID) REFERENCES CustomerOrder(OrderID)
+);
+
