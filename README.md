@@ -23,3 +23,33 @@ insert.sql contains example inserts for the database
 | `ProductName` | `VARCHAR(50)` | `NOT NULL` | Name of the product |
 | `SellingPrice` | `DECIAML(8, 2)` | `NOT NULL` | How much the product costs |
 | `InventoryQuantity` | `INTEGER` | `NOT NULL` | How much is in stock currently |
+
+## CustomerOrder 
+| Name | Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `OrderID` | `INTEGER` | `PRIMARY KEY` | Unique identifier for each order |
+| `OrderDate` | `DATE` | `NOT NULL` | Date the order came through |
+| `OrderTime` | `DATETIME` | `NOT NULL` | Time the order came through |
+| `TotalAmount` | `DECIAML(10, 2)` | `NOT NULL` | How much the customer owes |
+| `EmployeeID` | `INTEGER` | `FOREIGN KEY` | Employee Responsible for making order |
+
+
+## OrderItem 
+| Name | Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `OrderID` | `INTEGER` | `PRIMARY KEY, FOREIGN KEY` | Unique identifier for each order |
+| `ProductID` | `INTEGER` | `PRIMARY KEY, FOREIGN KEY` | Unique identifier for each product |
+| `Quantity` | `INTEGER` | `NOT NULL` | How many items in the order |
+| `UnitPrice` | `DECIMAL(8, 2)` | `NOT NULL` | How much the customer will need to pay for each item |
+
+
+
+## Payment 
+| Name | Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `PaymentID` | `INTEGER` | `PRIMARY KEY` | Unique identifier for each Payment |
+| `OrderID` | `INTEGER` | `FOREIGN KEY` | Linker to the order |
+| `PaymentDate` | `DATETIME` | `NOT NULL` | Payment came through at this time |
+| `PaymentAmount` | `DECIMAL(10, 2)` | `NOT NULL` | How much the customer paid |
+| `PaymentMethod` | `VARCHAR(30)` | `NOT NULL` | What card the customer used |
+
