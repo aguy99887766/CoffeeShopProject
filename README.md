@@ -53,3 +53,38 @@ insert.sql contains example inserts for the database
 | `PaymentAmount` | `DECIMAL(10, 2)` | `NOT NULL` | How much the customer paid |
 | `PaymentMethod` | `VARCHAR(30)` | `NOT NULL` | What card the customer used |
 
+
+# Functions
+A start(*) means there is input validation 
+
+## Other / Helpers
+Description: Helper functions for output and database management
+`clearInputBuffer()`: Cleans input from user
+`enableForeignKeys(sqlite3* db)`: Enforces referential integrity between each table
+
+## SQL Database
+Note: Each part will have a front-end which is what the user will see for the output and what the user can input
+### Row adding
+Description: What each function here does is access the database, goes to the desired table, and adds a row to it.
+`AddEmployee(sqlite3* db, string Fname, string Lname, strong PhoneNumber, string JobTitle, string HireDate, double HourlyWage)`
+`AddProduct(sqlite3* db, string ProductName, double SellingPrice, int InventoryQuantity)`
+
+Front-end Function: `addDataMenu(sqlite3* db)`
+
+### Row updating
+Note: Each function will access the database, go to the desired table, and then change a value in the row, this mostly relies on user input
+
+`updateEmployeeWage(sqlite3* db)`: User is prompted for the ID (int)* then asked to enter a new wage*
+`updateProductPriceAndStock(sqlite3* db)`: User is prompted for the product ID (int)* and asked to enter in a new price (decimal/float)* and quantity (int)*
+
+Relies on `updateDataMenu(sqlite3* db)`
+
+### Row deletions
+Note: Functions here are responsible for deleting rows in desired tables
+Description: Each function in this column will prompt the user for an ID (int)* then delete remove the desired row
+
+`deleteProduct(sqlite3* db)`
+
+Relies on `deleteDataMenu(sqlite3* db)`
+
+
