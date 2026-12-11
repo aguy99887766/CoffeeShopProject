@@ -66,7 +66,7 @@ Description: Helper functions for output and database management
 Note: Each part will have a front-end which is what the user will see for the output and what the user can input
 ### Row adding
 Description: What each function here does is access the database, goes to the desired table, and adds a row to it.
-`AddEmployee(sqlite3* db, string Fname, string Lname, strong PhoneNumber, string JobTitle, string HireDate, double HourlyWage)`
+`AddEmployee(sqlite3* db, string Fname, string Lname, string PhoneNumber, string JobTitle, string HireDate, double HourlyWage)`
 `AddProduct(sqlite3* db, string ProductName, double SellingPrice, int InventoryQuantity)`
 
 Front-end Function: `addDataMenu(sqlite3* db)`
@@ -74,8 +74,8 @@ Front-end Function: `addDataMenu(sqlite3* db)`
 ### Row updating
 Note: Each function will access the database, go to the desired table, and then change a value in the row, this mostly relies on user input
 
-`updateEmployeeWage(sqlite3* db)`: User is prompted for the ID (int)* then asked to enter a new wage*
-`updateProductPriceAndStock(sqlite3* db)`: User is prompted for the product ID (int)* and asked to enter in a new price (decimal/float)* and quantity (int)*
+`updateEmployeeWage(sqlite3* db, int empID, double newWage)`: Updates an employee's hourly wage for the given EmployeeID.
+`updateProductPriceAndStock(sqlite3* db, int prodID, double newPrice, int newStock)`: Updates a product's selling price and inventory quantity for the given ProductID.
 
 Relies on `updateDataMenu(sqlite3* db)`
 
@@ -83,7 +83,8 @@ Relies on `updateDataMenu(sqlite3* db)`
 Note: Functions here are responsible for deleting rows in desired tables
 Description: Each function in this column will prompt the user for an ID (int)* then delete remove the desired row
 
-`deleteProduct(sqlite3* db)`
+`deleteProduct(sqlite3* db, int prodID)`: Deletes a product row for the given ProductID.
+`deleteEmployee(sqlite3* db, int empID)`: Deletes an employee row for the given EmployeeID.
 
 Relies on `deleteDataMenu(sqlite3* db)`
 

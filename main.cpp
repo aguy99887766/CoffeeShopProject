@@ -137,82 +137,63 @@ void addDataMenu(sqlite3* db) {
     }
 }
 
-void updateEmployeeWage(sqlite3* db) {
-    int empID;
-    double newWage;
-
-    cout << "\n--- Update Employee Hourly Wage ---\n";
-    cout << "Enter EmployeeID to update: ";
-    while (!(cin >> empID)) {
-        cout << "Invalid ID. Enter a number: ";
-        clearInputBuffer();
-    }
-    cout << "Enter New Hourly Wage: ";
-    while (!(cin >> newWage)) {
-        cout << "Invalid wage. Enter a decimal number: ";
-        clearInputBuffer();
-    }
-
+bool updateEmployeeWage(sqlite3* db, int empID, double newWage) {
     const char* sql = "UPDATE Employee SET HourlyWage = ? WHERE EmployeeID = ?;";
     sqlite3_stmt* stmt;
 
-    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK) {
-        sqlite3_bind_double(stmt, 1, newWage);
-        sqlite3_bind_int(stmt, 2, empID);
-
-        if (sqlite3_step(stmt) == SQLITE_DONE) {
-            if (sqlite3_changes(db) > 0) {
-                cout << "Success! Employee ID " << empID << " updated.\n";
-            } else {
-                cout << "No employee found with ID " << empID << ".\n";
-            }
-        } else {
-            cerr << "Error updating employee: " << sqlite3_errmsg(db) << endl;
-        }
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        cerr << "Failed to prepare statement: " << sqlite3_errmsg(db) << endl;
+        return false;
     }
+
+    sqlite3_bind_double(stmt, 1, newWage);
+    sqlite3_bind_int(stmt, 2, empID);
+
+    int rc = sqlite3_step(stmt);
+    if (rc != SQLITE_DONE) {
+        cerr << "Error updating employee: " << sqlite3_errmsg(db) << endl;
+        sqlite3_finalize(stmt);
+        return false;
+    }
+
+    if (sqlite3_changes(db) == 0) {
+        cout << "No employee found with ID " << empID << ".\n";
+        sqlite3_finalize(stmt);
+        return false;
+    }
+
     sqlite3_finalize(stmt);
+    return true;
 }
 
-void updateProductPriceAndStock(sqlite3* db) {
-    int prodID, newStock;
-    double newPrice;
-
-    cout << "\n--- Update Product Price & Inventory ---\n";
-    cout << "Enter ProductID to update: ";
-    while (!(cin >> prodID)) {
-        cout << "Invalid ID. Enter a number: ";
-        clearInputBuffer();
-    }
-    cout << "Enter New Selling Price: ";
-    while (!(cin >> newPrice)) {
-        cout << "Invalid price. Enter a decimal: ";
-        clearInputBuffer();
-    }
-    cout << "Enter New Inventory Quantity: ";
-    while (!(cin >> newStock)) {
-        cout << "Invalid quantity. Enter an integer: ";
-        clearInputBuffer();
-    }
-
+bool updateProductPriceAndStock(sqlite3* db, int prodID, double newPrice, int newStock) {
     const char* sql = "UPDATE Product SET SellingPrice = ?, InventoryQuantity = ? WHERE ProductID = ?;";
     sqlite3_stmt* stmt;
 
-    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK) {
-        sqlite3_bind_double(stmt, 1, newPrice);
-        sqlite3_bind_int(stmt, 2, newStock);
-        sqlite3_bind_int(stmt, 3, prodID);
-
-        if (sqlite3_step(stmt) == SQLITE_DONE) {
-            if (sqlite3_changes(db) > 0) {
-                cout << "Success! Product ID " << prodID << " updated.\n";
-            } else {
-                cout << "No product found with ID " << prodID << ".\n";
-            }
-        } else {
-            cerr << "Error updating product: " << sqlite3_errmsg(db) << endl;
-        }
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        cerr << "Failed to prepare statement: " << sqlite3_errmsg(db) << endl;
+        return false;
     }
+
+    sqlite3_bind_double(stmt, 1, newPrice);
+    sqlite3_bind_int(stmt, 2, newStock);
+    sqlite3_bind_int(stmt, 3, prodID);
+
+    int rc = sqlite3_step(stmt);
+    if (rc != SQLITE_DONE) {
+        cerr << "Error updating product: " << sqlite3_errmsg(db) << endl;
+        sqlite3_finalize(stmt);
+        return false;
+    }
+
+    if (sqlite3_changes(db) == 0) {
+        cout << "No product found with ID " << prodID << ".\n";
+        sqlite3_finalize(stmt);
+        return false;
+    }
+
     sqlite3_finalize(stmt);
+    return true;
 }
 
 void updateDataMenu(sqlite3* db) {
@@ -228,41 +209,105 @@ void updateDataMenu(sqlite3* db) {
             continue;
         }
 
-        switch (choice) {
-            case 1: updateEmployeeWage(db); break;
-            case 2: updateProductPriceAndStock(db); break;
-            case -1: break;
-            default: cout << "Invalid option. Try again.\n";
+        if (choice == 1) {
+            int empID;
+            double newWage;
+            cout << "\n--- Update Employee Hourly Wage ---\n";
+            cout << "Enter EmployeeID to update: ";
+            while (!(cin >> empID)) {
+                cout << "Invalid ID. Enter a number: ";
+                clearInputBuffer();
+            }
+            cout << "Enter New Hourly Wage: ";
+            while (!(cin >> newWage)) {
+                cout << "Invalid wage. Enter a decimal number: ";
+                clearInputBuffer();
+            }
+            if (updateEmployeeWage(db, empID, newWage)) {
+                cout << "Success! Employee ID " << empID << " updated.\n";
+            }
+        } else if (choice == 2) {
+            int prodID, newStock;
+            double newPrice;
+            cout << "\n--- Update Product Price & Inventory ---\n";
+            cout << "Enter ProductID to update: ";
+            while (!(cin >> prodID)) {
+                cout << "Invalid ID. Enter a number: ";
+                clearInputBuffer();
+            }
+            cout << "Enter New Selling Price: ";
+            while (!(cin >> newPrice)) {
+                cout << "Invalid price. Enter a decimal: ";
+                clearInputBuffer();
+            }
+            cout << "Enter New Inventory Quantity: ";
+            while (!(cin >> newStock)) {
+                cout << "Invalid quantity. Enter an integer: ";
+                clearInputBuffer();
+            }
+            if (updateProductPriceAndStock(db, prodID, newPrice, newStock)) {
+                cout << "Success! Product ID " << prodID << " updated.\n";
+            }
+        } else if (choice != -1) {
+            cout << "Invalid option. Try again.\n";
         }
     }
 }
 
-void deleteProduct(sqlite3* db) {
-    int prodID;
-    cout << "\n--- Delete a Product ---\n";
-    cout << "Enter ProductID to delete: ";
-    while (!(cin >> prodID)) {
-        cout << "Invalid ID. Enter a number: ";
-        clearInputBuffer();
-    }
-
+bool deleteProduct(sqlite3* db, int prodID) {
     const char* sql = "DELETE FROM Product WHERE ProductID = ?;";
     sqlite3_stmt* stmt;
 
-    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK) {
-        sqlite3_bind_int(stmt, 1, prodID);
-
-        if (sqlite3_step(stmt) == SQLITE_DONE) {
-            if (sqlite3_changes(db) > 0) {
-                cout << "Success! Product ID " << prodID << " deleted.\n";
-            } else {
-                cout << "No product found with ID " << prodID << ".\n";
-            }
-        } else {
-            cerr << "Cannot delete product: " << sqlite3_errmsg(db) << endl;
-        }
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        cerr << "Failed to prepare statement: " << sqlite3_errmsg(db) << endl;
+        return false;
     }
+
+    sqlite3_bind_int(stmt, 1, prodID);
+
+    int rc = sqlite3_step(stmt);
+    if (rc != SQLITE_DONE) {
+        cerr << "Cannot delete product: " << sqlite3_errmsg(db) << endl;
+        sqlite3_finalize(stmt);
+        return false;
+    }
+
+    if (sqlite3_changes(db) == 0) {
+        cout << "No product found with ID " << prodID << ".\n";
+        sqlite3_finalize(stmt);
+        return false;
+    }
+
     sqlite3_finalize(stmt);
+    return true;
+}
+
+bool deleteEmployee(sqlite3* db, int empID) {
+    const char* sql = "DELETE FROM Employee WHERE EmployeeID = ?;";
+    sqlite3_stmt* stmt;
+
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        cerr << "Failed to prepare statement: " << sqlite3_errmsg(db) << endl;
+        return false;
+    }
+
+    sqlite3_bind_int(stmt, 1, empID);
+
+    int rc = sqlite3_step(stmt);
+    if (rc != SQLITE_DONE) {
+        cerr << "Cannot delete employee: " << sqlite3_errmsg(db) << endl;
+        sqlite3_finalize(stmt);
+        return false;
+    }
+
+    if (sqlite3_changes(db) == 0) {
+        cout << "No employee found with ID " << empID << ".\n";
+        sqlite3_finalize(stmt);
+        return false;
+    }
+
+    sqlite3_finalize(stmt);
+    return true;
 }
 
 void deleteDataMenu(sqlite3* db) {
@@ -270,6 +315,7 @@ void deleteDataMenu(sqlite3* db) {
     while (choice != -1) {
         cout << "\n=== DELETE DATA MENU ===\n";
         cout << "1. Delete a Product\n";
+        cout << "2. Delete an Employee\n";
         cout << "-1. Return to Main Menu\n";
         cout << "Enter number: ";
         if (!(cin >> choice)) {
@@ -277,10 +323,30 @@ void deleteDataMenu(sqlite3* db) {
             continue;
         }
 
-        switch (choice) {
-            case 1: deleteProduct(db); break;
-            case -1: break;
-            default: cout << "Invalid option. Try again.\n";
+        if (choice == 1) {
+            int prodID;
+            cout << "\n--- Delete a Product ---\n";
+            cout << "Enter ProductID to delete: ";
+            while (!(cin >> prodID)) {
+                cout << "Invalid ID. Enter a number: ";
+                clearInputBuffer();
+            }
+            if (deleteProduct(db, prodID)) {
+                cout << "Success! Product ID " << prodID << " deleted.\n";
+            }
+        } else if (choice == 2) {
+            int empID;
+            cout << "\n--- Delete an Employee ---\n";
+            cout << "Enter EmployeeID to delete: ";
+            while (!(cin >> empID)) {
+                cout << "Invalid ID. Enter a number: ";
+                clearInputBuffer();
+            }
+            if (deleteEmployee(db, empID)) {
+                cout << "Success! Employee ID " << empID << " deleted.\n";
+            }
+        } else if (choice != -1) {
+            cout << "Invalid option. Try again.\n";
         }
     }
 }
