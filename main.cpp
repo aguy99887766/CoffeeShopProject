@@ -255,58 +255,154 @@ void updateDataMenu(sqlite3* db) {
 }
 
 bool deleteProduct(sqlite3* db, int prodID) {
-    const char* sql = "DELETE FROM Product WHERE ProductID = ?;";
-    sqlite3_stmt* stmt;
+    char* errMsg = nullptr;
+    if (sqlite3_exec(db, "BEGIN TRANSACTION;", nullptr, nullptr, &errMsg) != SQLITE_OK) {
+        cerr << "Failed to start transaction: " << errMsg << endl;
+        sqlite3_free(errMsg);
+        return false;
+    }
 
-    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+    const char* deleteOrderItemsSql = "DELETE FROM OrderItem WHERE ProductID = ?;";
+    sqlite3_stmt* stmt = nullptr;
+
+    if (sqlite3_prepare_v2(db, deleteOrderItemsSql, -1, &stmt, nullptr) != SQLITE_OK) {
         cerr << "Failed to prepare statement: " << sqlite3_errmsg(db) << endl;
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
         return false;
     }
 
     sqlite3_bind_int(stmt, 1, prodID);
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        cerr << "Cannot delete product order items: " << sqlite3_errmsg(db) << endl;
+        sqlite3_finalize(stmt);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+    sqlite3_finalize(stmt);
 
-    int rc = sqlite3_step(stmt);
-    if (rc != SQLITE_DONE) {
+    const char* deleteProductSql = "DELETE FROM Product WHERE ProductID = ?;";
+    stmt = nullptr;
+    if (sqlite3_prepare_v2(db, deleteProductSql, -1, &stmt, nullptr) != SQLITE_OK) {
+        cerr << "Failed to prepare statement: " << sqlite3_errmsg(db) << endl;
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
+    sqlite3_bind_int(stmt, 1, prodID);
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
         cerr << "Cannot delete product: " << sqlite3_errmsg(db) << endl;
         sqlite3_finalize(stmt);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
         return false;
     }
 
     if (sqlite3_changes(db) == 0) {
         cout << "No product found with ID " << prodID << ".\n";
         sqlite3_finalize(stmt);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
         return false;
     }
 
     sqlite3_finalize(stmt);
+
+    if (sqlite3_exec(db, "COMMIT;", nullptr, nullptr, &errMsg) != SQLITE_OK) {
+        cerr << "Failed to commit transaction: " << errMsg << endl;
+        sqlite3_free(errMsg);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
     return true;
 }
 
 bool deleteEmployee(sqlite3* db, int empID) {
-    const char* sql = "DELETE FROM Employee WHERE EmployeeID = ?;";
-    sqlite3_stmt* stmt;
-
-    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
-        cerr << "Failed to prepare statement: " << sqlite3_errmsg(db) << endl;
+    char* errMsg = nullptr;
+    if (sqlite3_exec(db, "BEGIN TRANSACTION;", nullptr, nullptr, &errMsg) != SQLITE_OK) {
+        cerr << "Failed to start transaction: " << errMsg << endl;
+        sqlite3_free(errMsg);
         return false;
     }
 
+    const char* deletePaymentsSql =
+        "DELETE FROM Payment WHERE OrderID IN (SELECT OrderID FROM CustomerOrder WHERE EmployeeID = ?);";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(db, deletePaymentsSql, -1, &stmt, nullptr) != SQLITE_OK) {
+        cerr << "Failed to prepare statement: " << sqlite3_errmsg(db) << endl;
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
     sqlite3_bind_int(stmt, 1, empID);
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        cerr << "Cannot delete employee payments: " << sqlite3_errmsg(db) << endl;
+        sqlite3_finalize(stmt);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+    sqlite3_finalize(stmt);
 
-    int rc = sqlite3_step(stmt);
-    if (rc != SQLITE_DONE) {
+    const char* deleteOrderItemsSql =
+        "DELETE FROM OrderItem WHERE OrderID IN (SELECT OrderID FROM CustomerOrder WHERE EmployeeID = ?);";
+    stmt = nullptr;
+    if (sqlite3_prepare_v2(db, deleteOrderItemsSql, -1, &stmt, nullptr) != SQLITE_OK) {
+        cerr << "Failed to prepare statement: " << sqlite3_errmsg(db) << endl;
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+    sqlite3_bind_int(stmt, 1, empID);
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        cerr << "Cannot delete employee order items: " << sqlite3_errmsg(db) << endl;
+        sqlite3_finalize(stmt);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+    sqlite3_finalize(stmt);
+
+    const char* deleteOrdersSql = "DELETE FROM CustomerOrder WHERE EmployeeID = ?;";
+    stmt = nullptr;
+    if (sqlite3_prepare_v2(db, deleteOrdersSql, -1, &stmt, nullptr) != SQLITE_OK) {
+        cerr << "Failed to prepare statement: " << sqlite3_errmsg(db) << endl;
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+    sqlite3_bind_int(stmt, 1, empID);
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        cerr << "Cannot delete employee orders: " << sqlite3_errmsg(db) << endl;
+        sqlite3_finalize(stmt);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+    sqlite3_finalize(stmt);
+
+    const char* deleteEmployeeSql = "DELETE FROM Employee WHERE EmployeeID = ?;";
+    stmt = nullptr;
+    if (sqlite3_prepare_v2(db, deleteEmployeeSql, -1, &stmt, nullptr) != SQLITE_OK) {
+        cerr << "Failed to prepare statement: " << sqlite3_errmsg(db) << endl;
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+    sqlite3_bind_int(stmt, 1, empID);
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
         cerr << "Cannot delete employee: " << sqlite3_errmsg(db) << endl;
         sqlite3_finalize(stmt);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
         return false;
     }
 
     if (sqlite3_changes(db) == 0) {
         cout << "No employee found with ID " << empID << ".\n";
         sqlite3_finalize(stmt);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+    sqlite3_finalize(stmt);
+
+    if (sqlite3_exec(db, "COMMIT;", nullptr, nullptr, &errMsg) != SQLITE_OK) {
+        cerr << "Failed to commit transaction: " << errMsg << endl;
+        sqlite3_free(errMsg);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
         return false;
     }
 
-    sqlite3_finalize(stmt);
     return true;
 }
 
